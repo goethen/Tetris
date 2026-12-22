@@ -283,7 +283,7 @@ const shape = (points) => {
   p.closePath();
   return p;
 };
-const box = (x, y, r) => ({ x0: x - r, y0: y - r * 0.4, x1: x + r, y1: y + r });
+const box = (x, y, r) => ({ x0: x - r, y0: y - r * 0.4, x1: x + r, y1: y + r, max: 0.42 });
 
 function rays({ ctx }, x, y, inner, outer, colour) {
   ctx.fillStyle = colour;
@@ -345,11 +345,11 @@ const SCENES = {
     const t = u * 0.022;
     const trunk = new Path2D();
     trunk.moveTo(px - t, py);
-    trunk.quadraticCurveTo(px - t, h * 0.6, px + u * 0.05, h * 0.86);
-    trunk.lineTo(px + u * 0.05 + t * 2.6, h * 0.86);
+    trunk.quadraticCurveTo(px - t, h * 0.6, px + u * 0.05, (h + 20));
+    trunk.lineTo(px + u * 0.05 + t * 2.6, (h + 20));
     trunk.quadraticCurveTo(px + t * 1.5, h * 0.6, px + t, py);
     trunk.closePath();
-    printShape(s, trunk, inks[0], { dots: { x0: px - u * 0.1, y0: py, x1: px + u * 0.15, y1: h * 0.86, max: 0.3 } });
+    printShape(s, trunk, inks[0], { dots: { x0: px - u * 0.1, y0: py, x1: px + u * 0.15, y1: (h + 20), max: 0.3 } });
     for (const [dx, dy] of [[-0.24, 0.12], [-0.25, -0.05], [-0.11, -0.17], [0.09, -0.18], [0.23, -0.06], [0.22, 0.12]]) {
       const [x, y] = [px + dx * u, py + dy * u];
       const mx = (px + x) / 2;
@@ -363,7 +363,7 @@ const SCENES = {
     // Gulls
     ctx.strokeStyle = ink;
     ctx.lineWidth = 4;
-    for (const [fx, fy] of [[0.27, 0.1], [0.33, 0.16], [0.7, 0.12]]) {
+    for (const [fx, fy] of [[0.05, 0.6], [0.12, 0.56], [0.76, 0.52]]) {
       const [x, y, g] = [fx * w, fy * h, u * 0.03];
       ctx.beginPath();
       ctx.moveTo(x - g, y);

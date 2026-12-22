@@ -109,16 +109,16 @@ button:focus-visible, select:focus-visible { outline: 4px solid var(--spot1); ou
   content: "";
   position: absolute;
   z-index: 1;
-  top: -15px;
-  left: -26px;
-  width: 72px;
+  top: -5px;
+  left: -30px;
+  width: 66px;
   height: 22px;
   background: color-mix(in srgb, var(--spot2) 78%, transparent);
   transform: rotate(-38deg);
   pointer-events: none;
 }
-.board-wrap::after { left: auto; right: -26px; transform: rotate(38deg); }
-.next::before { left: calc(50% - 32px); width: 64px; background: color-mix(in srgb, var(--spot1) 78%, transparent); transform: rotate(-3deg); }
+.board-wrap::after { left: auto; right: -30px; transform: rotate(38deg); }
+.next::before { top: -14px; left: calc(50% - 32px); width: 64px; background: color-mix(in srgb, var(--spot1) 78%, transparent); transform: rotate(-3deg); }
 
 .overlay {
   position: absolute;
