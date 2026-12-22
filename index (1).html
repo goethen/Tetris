@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Stackfall</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game">
+    <header class="top">
+      <h1>Stackfall</h1>
+      <button id="themeBtn" type="button" role="switch" aria-checked="true">
+        <span>Dark mode</span>
+        <span class="track" aria-hidden="true"><span class="knob"></span></span>
+      </button>
+    </header>
+
+    <div class="board-wrap">
+      <canvas id="board" aria-label="Game board"></canvas>
+      <div id="overlay" class="overlay">
+        <p id="overlayTitle" class="overlay-title">Ready?</p>
+        <p id="overlayText">Fill a row to clear it.</p>
+        <button id="mainBtn" class="primary" type="button">Play</button>
+      </div>
+    </div>
+
+    <aside class="side">
+      <section class="next">
+        <h2>Next</h2>
+        <canvas id="next" aria-label="Next piece"></canvas>
+      </section>
+      <dl class="stats">
+        <div><dt>Score</dt><dd id="score">0</dd></div>
+        <div><dt>Level</dt><dd id="level">1</dd></div>
+        <div><dt>Lines</dt><dd id="lines">0</dd></div>
+        <div><dt>Best</dt><dd id="best">0</dd></div>
+      </dl>
+      <div class="actions">
+        <button id="pauseBtn" type="button" disabled>Pause</button>
+        <button id="soundBtn" type="button" aria-pressed="false">Sound off</button>
+      </div>
+      <ul class="keys">
+        <li><kbd>←</kbd> <kbd>→</kbd> move</li>
+        <li><kbd>↑</kbd> rotate</li>
+        <li><kbd>↓</kbd> soft drop</li>
+        <li><kbd>Space</kbd> hard drop</li>
+        <li><kbd>P</kbd> pause</li>
+      </ul>
+    </aside>
+
+    <div class="touch" aria-label="Touch controls">
+      <button type="button" data-act="left" aria-label="Move left">←</button>
+      <button type="button" data-act="right" aria-label="Move right">→</button>
+      <button type="button" data-act="rotate" aria-label="Rotate">↻</button>
+      <button type="button" data-act="down" aria-label="Soft drop">↓</button>
+      <button type="button" data-act="drop" aria-label="Hard drop">⤓</button>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
