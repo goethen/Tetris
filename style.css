@@ -1,28 +1,28 @@
+/* Zine look: coloured copy paper, black ink, cut-out letters and sticky tape.
+   --paper, --spot1 and --spot2 are set by script.js from the chosen theme. */
+@font-face { font-family: "Special Elite"; src: url("fonts/special-elite.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Bowlby One"; src: url("fonts/bowlby-one.woff2") format("woff2"); font-display: swap; }
+@font-face { font-family: "Alfa Slab One"; src: url("fonts/alfa-slab-one.woff2") format("woff2"); font-display: swap; }
+
 /* Dark mode is the default. The light theme overrides these colours. */
 :root {
   color-scheme: dark;
-  --bg: #14171a;
-  --panel: #1e2327;
-  --board: #0d0f11;
-  --grid: #1b2024;
-  --line: #343c42;
-  --text: #eef1ee;
-  --muted: #9aa5a8;
-  --accent: #f2b84b;
-  --on-accent: #1b1504;
+  --paper: #201c33;
+  --spot1: #ff5a4f;
+  --spot2: #3fb8af;
+  --black: #17141a;
+  --white: #fffdf6;
+  --card: #17141a;
+  --board: #100e13;
+  --grid: #29252e;
+  --ink: #f3efe4;
 }
-
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #e9ece6;
-  --panel: #f8f9f6;
-  --board: #ffffff;
-  --grid: #edf0ea;
-  --line: #c3cac2;
-  --text: #1c2321;
-  --muted: #5a6662;
-  --accent: #1f6f5f;
-  --on-accent: #ffffff;
+  --card: #fffdf6;
+  --board: #fffdf6;
+  --grid: #e4dfd2;
+  --ink: #17141a;
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -32,61 +32,93 @@ body {
   display: grid;
   place-items: center;
   padding: 16px;
-  background: var(--bg);
-  color: var(--text);
-  font-family: ui-rounded, "Nunito", "Segoe UI", system-ui, sans-serif;
-  transition: background-color .2s, color .2s;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: "Special Elite", "Courier New", monospace;
 }
+#scene { position: fixed; inset: 0; width: 100%; height: 100%; z-index: -1; }
 
 .game {
-  --board-h: min(78vh, 680px);
+  --board-h: min(76vh, 680px);
   display: grid;
   grid-template-columns: auto 190px;
-  gap: 16px 20px;
+  gap: 18px 24px;
 }
 
-.top {
-  grid-column: 1 / -1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
+.top { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
-h1 { font-size: 1.6rem; font-weight: 800; letter-spacing: -.02em; }
-h2, dt { font-size: .9rem; font-weight: 600; color: var(--muted); }
+/* Title: letters cut out of different magazines */
+h1 { display: flex; font-size: 2rem; line-height: 1; font-weight: 400; }
+h1 span {
+  padding: 7px 7px 5px;
+  margin-right: -2px;
+  background: var(--white);
+  color: var(--black);
+  font-family: "Alfa Slab One", serif;
+  clip-path: polygon(4% 6%, 97% 0, 100% 95%, 0 100%);
+  transform: rotate(-4deg);
+}
+h1 span:nth-child(2n) { background: var(--black); color: var(--white); font-family: "Bowlby One", sans-serif; transform: rotate(3deg) translateY(3px); clip-path: polygon(0 0, 100% 5%, 95% 100%, 5% 96%); }
+h1 span:nth-child(3n) { background: var(--spot1); color: var(--black); transform: rotate(-2deg) translateY(-3px); }
+h1 span:nth-child(4n) { background: var(--white); color: var(--black); font-family: "Special Elite", monospace; transform: rotate(5deg); }
+h1 span:nth-child(5n) { background: var(--spot2); color: var(--black); font-family: "Bowlby One", sans-serif; transform: rotate(-5deg) translateY(2px); }
+
+h2, dt, .picker { font-size: 1rem; font-weight: 400; }
+
+.card, button { background: var(--card); color: var(--ink); border: 3px solid var(--ink); }
 
 button {
   font: inherit;
-  font-weight: 600;
-  color: var(--text);
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  padding: 9px 14px;
+  padding: 11px 14px 7px;
   cursor: pointer;
   touch-action: manipulation;
 }
-button:hover:not(:disabled) { border-color: var(--accent); }
-button:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-button:disabled { opacity: .5; cursor: default; }
-.primary { background: var(--accent); color: var(--on-accent); border-color: transparent; padding: 11px 28px; }
+button:hover:not(:disabled) { background: var(--spot2); color: var(--black); }
+button:active:not(:disabled) { transform: translate(2px, 2px); }
+button:disabled { cursor: default; color: color-mix(in srgb, var(--ink) 55%, var(--card)); }
+button:focus-visible, select:focus-visible { outline: 4px solid var(--spot1); outline-offset: 2px; }
+
+.primary, .primary:hover:not(:disabled) {
+  background: var(--spot1);
+  color: var(--black);
+  border-color: var(--black);
+  font-family: "Bowlby One", sans-serif;
+  font-size: 1.2rem;
+  padding: 10px 28px;
+  transform: rotate(-2deg);
+}
+.primary:hover:not(:disabled) { background: var(--spot2); }
 
 /* Dark mode switch */
-#themeBtn { display: flex; align-items: center; gap: 10px; }
-.track { width: 38px; height: 22px; border-radius: 11px; background: var(--muted); padding: 3px; }
-.knob { display: block; width: 16px; height: 16px; border-radius: 50%; background: var(--panel); transition: transform .15s; }
-#themeBtn[aria-checked="true"] .track { background: var(--accent); }
-#themeBtn[aria-checked="true"] .knob { transform: translateX(16px); }
+#themeBtn { display: flex; align-items: center; gap: 10px; padding: 8px 12px; }
+#themeBtn > span:first-child { padding-top: 4px; }
+.track { width: 40px; height: 22px; border: 3px solid currentColor; padding: 2px; }
+.knob { display: block; width: 12px; height: 12px; background: currentColor; }
+#themeBtn[aria-checked="true"] .knob { transform: translateX(18px); }
 
 .board-wrap {
   position: relative;
   height: var(--board-h);
   aspect-ratio: 1 / 2;
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: 0 0 0 1px var(--line);
+  outline: 4px solid var(--ink);
 }
 #board { display: block; width: 100%; height: 100%; }
+
+/* Sticky tape */
+.board-wrap::before, .board-wrap::after, .next::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  top: -15px;
+  left: -26px;
+  width: 72px;
+  height: 22px;
+  background: color-mix(in srgb, var(--spot2) 78%, transparent);
+  transform: rotate(-38deg);
+  pointer-events: none;
+}
+.board-wrap::after { left: auto; right: -26px; transform: rotate(38deg); }
+.next::before { left: calc(50% - 32px); width: 64px; background: color-mix(in srgb, var(--spot1) 78%, transparent); transform: rotate(-3deg); }
 
 .overlay {
   position: absolute;
@@ -95,48 +127,61 @@ button:disabled { opacity: .5; cursor: default; }
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 12px;
+  gap: 16px;
   padding: 16px;
   text-align: center;
   background: color-mix(in srgb, var(--board) 88%, transparent);
 }
 .overlay[hidden] { display: none; }
-.overlay-title { font-size: 1.7rem; font-weight: 800; }
+.overlay-title {
+  font-family: "Bowlby One", sans-serif;
+  font-size: 1.9rem;
+  line-height: 1.1;
+  background: var(--white);
+  color: var(--black);
+  padding: 8px 14px;
+  transform: rotate(-3deg);
+  clip-path: polygon(1% 8%, 98% 0, 100% 92%, 0 100%);
+}
 
-.side { display: flex; flex-direction: column; gap: 14px; }
-.next { background: var(--panel); border-radius: 12px; padding: 12px 14px; }
-#next { display: block; width: 120px; height: 72px; margin: 6px auto 0; }
+.side { display: flex; flex-direction: column; gap: 16px; }
+.next { position: relative; padding: 16px 14px 12px; transform: rotate(1.2deg); }
+#next { display: block; width: 130px; height: 78px; margin: 4px auto 0; }
 
-.stats { background: var(--panel); border-radius: 12px; padding: 6px 14px; }
-.stats div { display: flex; justify-content: space-between; align-items: baseline; padding: 7px 0; }
-dd { font-size: 1.2rem; font-weight: 700; font-variant-numeric: tabular-nums; }
+.stats { padding: 8px 14px; transform: rotate(-.8deg); }
+.stats div { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; }
+.stats div + div { border-top: 2px dashed var(--ink); }
+dd { font-family: "Bowlby One", sans-serif; font-size: 1.2rem; }
 
-.actions { display: grid; gap: 8px; }
-.picker { display: grid; gap: 5px; font-size: .9rem; font-weight: 600; color: var(--muted); }
-select { width: 100%; font: inherit; font-size: 1rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 9px 10px; cursor: pointer; }
-select:hover { border-color: var(--accent); }
-select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.actions { display: grid; gap: 10px; }
+.picker { display: grid; gap: 4px; padding: 10px 12px; }
+select { width: 100%; font: inherit; color: var(--black); background: var(--spot1); border: 3px solid var(--black); border-radius: 0; padding: 8px 6px 5px; cursor: pointer; }
+option { color: var(--black); background: var(--white); }
 
 .touch { display: none; grid-column: 1 / -1; grid-template-columns: repeat(5, 1fr); gap: 8px; }
-.touch button { font-size: 1.35rem; padding: 12px 0; user-select: none; -webkit-user-select: none; }
+.touch button { font: 700 1.35rem system-ui, sans-serif; padding: 11px 0; user-select: none; -webkit-user-select: none; }
 
 @media (pointer: coarse) {
   .touch { display: grid; }
-  .game { --board-h: min(68vh, 640px); }
+  .game { --board-h: min(66vh, 640px); }
 }
 
 @media (max-width: 600px) {
-  body { padding: 12px; }
-  .game { --board-h: min(62vh, calc((100vw - 134px) * 2)); grid-template-columns: auto 98px; gap: 12px; justify-content: center; }
-  .top h1 { font-size: 1.3rem; }
-  .next, .stats { padding: 8px 10px; }
-  #next { width: 76px; height: 46px; }
-  .stats div { display: block; padding: 4px 0; }
-  .actions button { padding: 9px 4px; font-size: .85rem; }
-  select { padding: 8px 4px; font-size: .85rem; }
+  body { padding: 14px; }
+  .game { --board-h: min(60vh, calc((100vw - 146px) * 2)); grid-template-columns: auto 102px; gap: 16px; justify-content: center; }
+  h1 { font-size: 1.3rem; }
+  h1 span { padding: 5px 4px 3px; }
+  #themeBtn { padding: 5px 8px; font-size: .85rem; gap: 6px; }
+  .side { gap: 10px; }
+  .next, .stats { padding: 8px 9px; }
+  h2, dt, .picker { font-size: .85rem; }
+  #next { width: 78px; height: 44px; }
+  .stats div { display: block; padding: 4px 0 2px; }
+  .stats div + div { border-top-width: 1px; }
+  dd { font-size: 1rem; line-height: 1.2; }
+  .actions { gap: 8px; }
+  .picker { padding: 7px; }
+  .actions button { padding: 9px 2px 5px; font-size: .85rem; }
+  select { padding: 6px 0 3px; font-size: .8rem; }
   .touch { display: grid; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
 }

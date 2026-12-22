@@ -5,45 +5,11 @@ const ROWS = 20;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
 // How quickly a held key or button repeats, in milliseconds.
-// Bigger numbers make the controls less sensitive.
-const HOLD_DELAY = 300;  // wait before repeating starts
-const HOLD_REPEAT = 130; // gap between repeats
-const ROTATE_GAP = 150;  // shortest time between two rotations
+// Smaller numbers make the controls more sensitive.
+const HOLD_DELAY = 170; // wait before repeating starts
+const HOLD_REPEAT = 45; // gap between repeats
 
-// Block themes: seven colours each for dark and light mode, plus a pattern.
-const THEMES = {
-  classic: {
-    label: "Classic",
-    dark: ["#5ec8b5", "#f2b84b", "#b79af0", "#8fcf6a", "#f0787a", "#6ea8f5", "#f09a5c"],
-    light: ["#1f9482", "#d1930f", "#7d58c9", "#55983a", "#cf4549", "#2f6fc9", "#d56a22"],
-  },
-  beach: {
-    label: "Beach",
-    pattern: "wave",
-    dark: ["#3fc6d8", "#f3d9a0", "#ff8f7a", "#7fe0c3", "#ffb454", "#4a90d9", "#f7a8b8"],
-    light: ["#1593a6", "#c99a45", "#e0604a", "#2fa383", "#e08a14", "#2467b0", "#d3657f"],
-  },
-  mountains: {
-    label: "Mountains",
-    pattern: "peak",
-    dark: ["#a9c7dc", "#e8eef2", "#8f86c4", "#6fa287", "#c98a76", "#5f87b8", "#c2ad8a"],
-    light: ["#6f9ab8", "#8b98a3", "#6a5fa6", "#3f7a5c", "#a85f4a", "#345f94", "#927848"],
-  },
-  forest: {
-    label: "Forest",
-    pattern: "leaf",
-    dark: ["#5fb87a", "#d9c25a", "#b56a8c", "#a5d05c", "#d9694f", "#4f9e9a", "#b98a5a"],
-    light: ["#2f8a4c", "#b3940f", "#93446a", "#6f9a1f", "#bb4630", "#22736f", "#8a5c2c"],
-  },
-  space: {
-    label: "Space",
-    pattern: "star",
-    dark: ["#58d5f7", "#ffe07a", "#b07cff", "#66e3a4", "#ff6f91", "#6c86ff", "#ff9e5e"],
-    light: ["#1488ad", "#bf9206", "#7a3fd6", "#1f935a", "#d0345b", "#3f55d6", "#d2661b"],
-  },
-};
-
-// Each number also picks the piece's colour from the current theme.
+// Each number also picks the piece's colour and stamp from the theme (see art.js).
 const SHAPES = [
   [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]],
   [[2, 2], [2, 2]],
@@ -68,7 +34,6 @@ let level = 1;
 let best = Number(load("stackfall-best")) || 0;
 let state = "ready"; // ready, playing, paused, over
 let lastFall = 0;
-let colours = [];
 let blockTheme = load("stackfall-blocks");
 if (!Object.hasOwn(THEMES, blockTheme)) blockTheme = "classic";
 
@@ -84,10 +49,11 @@ function save(key, value) {
 function setTheme(theme) {
   document.documentElement.dataset.theme = theme;
   $("themeBtn").setAttribute("aria-checked", String(theme === "dark"));
-  const css = getComputedStyle(document.documentElement);
-  const read = (name) => css.getPropertyValue(name).trim();
-  colours = [read("--board"), ...THEMES[blockTheme][theme]];
-  colours.grid = read("--grid");
+  const root = document.documentElement.style;
+  root.setProperty("--paper", THEMES[blockTheme].paper[theme]);
+  root.setProperty("--spot1", THEMES[blockTheme].inks[0]);
+  root.setProperty("--spot2", THEMES[blockTheme].inks[1]);
+  drawScene(blockTheme, theme);
   draw();
 }
 
@@ -336,68 +302,47 @@ function prepare(canvas) {
   return { ctx, w, h };
 }
 
-function block(ctx, x, y, size, colour, ghost) {
-  const gap = size * 0.05;
-  ctx.beginPath();
-  ctx.roundRect(x + gap, y + gap, size - gap * 2, size - gap * 2, size * 0.06);
+// One square block: flat colour, black stamp, thick black edge.
+function block(ctx, x, y, size, v, ghost) {
+  const [colour, stamp] = THEMES[blockTheme].blocks[v - 1];
+  const edge = Math.max(1, size * 0.07);
   if (ghost) {
-    ctx.globalAlpha = 0.28;
-    ctx.fillStyle = colour;
-    ctx.fill();
-    ctx.globalAlpha = 1;
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = edge;
+    ctx.setLineDash([size * 0.18, size * 0.12]);
+    ctx.strokeRect(x + edge, y + edge, size - edge * 2, size - edge * 2);
+    ctx.setLineDash([]);
     return;
   }
+  ctx.fillStyle = "#17141a";
+  ctx.fillRect(x, y, size, size);
   ctx.fillStyle = colour;
-  ctx.fill();
-  if (colour !== colours.grid) pattern(ctx, x, y, size);
-}
-
-// A simple darker shape on each block to match the theme.
-function pattern(ctx, x, y, size) {
-  const kind = THEMES[blockTheme].pattern;
-  if (!kind) return;
-  const px = (n) => x + n * size;
-  const py = (n) => y + n * size;
-  ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
-  ctx.beginPath();
-  if (kind === "wave") {
-    ctx.moveTo(px(0.05), py(0.6));
-    ctx.bezierCurveTo(px(0.35), py(0.3), px(0.6), py(0.85), px(0.95), py(0.5));
-    ctx.lineTo(px(0.95), py(0.95));
-    ctx.lineTo(px(0.05), py(0.95));
-  } else if (kind === "peak") {
-    ctx.moveTo(px(0.05), py(0.95));
-    ctx.lineTo(px(0.38), py(0.32));
-    ctx.lineTo(px(0.58), py(0.68));
-    ctx.lineTo(px(0.7), py(0.52));
-    ctx.lineTo(px(0.95), py(0.95));
-  } else if (kind === "leaf") {
-    ctx.moveTo(px(0.24), py(0.76));
-    ctx.quadraticCurveTo(px(0.2), py(0.24), px(0.76), py(0.24));
-    ctx.quadraticCurveTo(px(0.8), py(0.8), px(0.24), py(0.76));
-  } else if (kind === "star") {
-    ctx.moveTo(px(0.5), py(0.18));
-    ctx.quadraticCurveTo(px(0.56), py(0.44), px(0.82), py(0.5));
-    ctx.quadraticCurveTo(px(0.56), py(0.56), px(0.5), py(0.82));
-    ctx.quadraticCurveTo(px(0.44), py(0.56), px(0.18), py(0.5));
-    ctx.quadraticCurveTo(px(0.44), py(0.44), px(0.5), py(0.18));
-  }
-  ctx.fill();
+  ctx.fillRect(x + edge, y + edge, size - edge * 2, size - edge * 2);
+  const pad = size * 0.13;
+  const inner = size - pad * 2;
+  const pixels = Math.max(1, Math.round(inner * (window.devicePixelRatio || 1)));
+  ctx.globalAlpha = 0.82;
+  ctx.drawImage(stampImage(stamp, pixels), x + pad, y + pad, inner, inner);
+  ctx.globalAlpha = 1;
 }
 
 function draw() {
   const { ctx, w, h } = prepare(boardCanvas);
   const size = w / COLS;
-  ctx.fillStyle = colours[0];
+  const css = getComputedStyle(document.documentElement);
+  ctx.fillStyle = css.getPropertyValue("--board");
   ctx.fillRect(0, 0, w, h);
-  for (let r = 0; r < ROWS; r++) {
-    for (let c = 0; c < COLS; c++) {
-      block(ctx, c * size, r * size, size, grid[r][c] ? colours[grid[r][c]] : colours.grid);
-    }
-  }
+  // Graph-paper lines
+  ctx.fillStyle = css.getPropertyValue("--grid");
+  for (let c = 1; c < COLS; c++) ctx.fillRect(Math.round(c * size), 0, 1, h);
+  for (let r = 1; r < ROWS; r++) ctx.fillRect(0, Math.round(r * size), w, 1);
+
+  grid.forEach((row, r) => row.forEach((v, c) => {
+    if (v) block(ctx, c * size, r * size, size, v);
+  }));
   if (piece && state !== "ready") {
     const paint = (top, ghost) => piece.cells.forEach((row, r) => row.forEach((v, c) => {
-      if (v && top + r >= 0) block(ctx, (piece.x + c) * size, (top + r) * size, size, colours[v], ghost);
+      if (v && top + r >= 0) block(ctx, (piece.x + c) * size, (top + r) * size, size, v, ghost);
     }));
     if (state !== "over") paint(landingY(), true);
     paint(piece.y, false);
@@ -410,23 +355,17 @@ function draw() {
   const left = (n.w - rows[0].length * s) / 2;
   const top = (n.h - rows.length * s) / 2;
   rows.forEach((row, r) => row.forEach((v, c) => {
-    if (v) block(n.ctx, left + c * s, top + r * s, s, colours[v]);
+    if (v) block(n.ctx, left + c * s, top + r * s, s, v);
   }));
 }
 
 /* ---------- Controls ---------- */
 let holdTimer = 0;
 let heldKey = null;
-let lastRotate = 0;
 
 // Act once straight away, then repeat at a steady pace while held.
 function press(name) {
   release();
-  if (name === "rotate") {
-    const now = performance.now();
-    if (now - lastRotate < ROTATE_GAP) return;
-    lastRotate = now;
-  }
   act(name);
   if (name === "rotate" || name === "drop") return;
   const current = piece;
@@ -467,7 +406,7 @@ document.addEventListener("keydown", (e) => {
   const name = KEYS[e.code];
   if (!name) return;
   e.preventDefault(); // stop the page scrolling
-  if (e.repeat) return; // press() does its own, slower repeating
+  if (e.repeat) return; // press() does its own repeating
   heldKey = e.code;
   press(name);
 });
@@ -490,7 +429,7 @@ document.querySelectorAll("[data-act]").forEach((btn) => {
 
 $("mainBtn").addEventListener("click", mainAction);
 $("pauseBtn").addEventListener("click", togglePause);
-window.addEventListener("resize", draw);
+window.addEventListener("resize", () => setTheme(document.documentElement.dataset.theme));
 document.addEventListener("visibilitychange", () => {
   if (document.hidden && state === "playing") togglePause();
 });
