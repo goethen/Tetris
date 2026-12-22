@@ -4,7 +4,46 @@ const COLS = 10;
 const ROWS = 20;
 const LINE_POINTS = [0, 100, 300, 500, 800];
 
-// Each number is also the piece's colour (--p1 to --p7 in style.css).
+// How quickly a held key or button repeats, in milliseconds.
+// Bigger numbers make the controls less sensitive.
+const HOLD_DELAY = 300;  // wait before repeating starts
+const HOLD_REPEAT = 130; // gap between repeats
+const ROTATE_GAP = 150;  // shortest time between two rotations
+
+// Block themes: seven colours each for dark and light mode, plus a pattern.
+const THEMES = {
+  classic: {
+    label: "Classic",
+    dark: ["#5ec8b5", "#f2b84b", "#b79af0", "#8fcf6a", "#f0787a", "#6ea8f5", "#f09a5c"],
+    light: ["#1f9482", "#d1930f", "#7d58c9", "#55983a", "#cf4549", "#2f6fc9", "#d56a22"],
+  },
+  beach: {
+    label: "Beach",
+    pattern: "wave",
+    dark: ["#3fc6d8", "#f3d9a0", "#ff8f7a", "#7fe0c3", "#ffb454", "#4a90d9", "#f7a8b8"],
+    light: ["#1593a6", "#c99a45", "#e0604a", "#2fa383", "#e08a14", "#2467b0", "#d3657f"],
+  },
+  mountains: {
+    label: "Mountains",
+    pattern: "peak",
+    dark: ["#a9c7dc", "#e8eef2", "#8f86c4", "#6fa287", "#c98a76", "#5f87b8", "#c2ad8a"],
+    light: ["#6f9ab8", "#8b98a3", "#6a5fa6", "#3f7a5c", "#a85f4a", "#345f94", "#927848"],
+  },
+  forest: {
+    label: "Forest",
+    pattern: "leaf",
+    dark: ["#5fb87a", "#d9c25a", "#b56a8c", "#a5d05c", "#d9694f", "#4f9e9a", "#b98a5a"],
+    light: ["#2f8a4c", "#b3940f", "#93446a", "#6f9a1f", "#bb4630", "#22736f", "#8a5c2c"],
+  },
+  space: {
+    label: "Space",
+    pattern: "star",
+    dark: ["#58d5f7", "#ffe07a", "#b07cff", "#66e3a4", "#ff6f91", "#6c86ff", "#ff9e5e"],
+    light: ["#1488ad", "#bf9206", "#7a3fd6", "#1f935a", "#d0345b", "#3f55d6", "#d2661b"],
+  },
+};
+
+// Each number also picks the piece's colour from the current theme.
 const SHAPES = [
   [[0, 0, 0, 0], [1, 1, 1, 1], [0, 0, 0, 0], [0, 0, 0, 0]],
   [[2, 2], [2, 2]],
@@ -30,6 +69,8 @@ let best = Number(load("stackfall-best")) || 0;
 let state = "ready"; // ready, playing, paused, over
 let lastFall = 0;
 let colours = [];
+let blockTheme = load("stackfall-blocks");
+if (!Object.hasOwn(THEMES, blockTheme)) blockTheme = "classic";
 
 /* ---------- Saved settings ---------- */
 function load(key) {
@@ -45,8 +86,7 @@ function setTheme(theme) {
   $("themeBtn").setAttribute("aria-checked", String(theme === "dark"));
   const css = getComputedStyle(document.documentElement);
   const read = (name) => css.getPropertyValue(name).trim();
-  colours = [read("--board")];
-  for (let i = 1; i <= 7; i++) colours.push(read(`--p${i}`));
+  colours = [read("--board"), ...THEMES[blockTheme][theme]];
   colours.grid = read("--grid");
   draw();
 }
@@ -56,6 +96,17 @@ $("themeBtn").addEventListener("click", (e) => {
   save("stackfall-theme", theme);
   setTheme(theme);
   if (e.detail) e.currentTarget.blur(); // keep Space free for hard drop
+});
+
+/* ---------- Block themes ---------- */
+const picker = $("blockTheme");
+for (const [id, theme] of Object.entries(THEMES)) picker.add(new Option(theme.label, id));
+picker.value = blockTheme;
+picker.addEventListener("change", () => {
+  blockTheme = picker.value;
+  save("stackfall-blocks", blockTheme);
+  setTheme(document.documentElement.dataset.theme);
+  picker.blur(); // give the arrow keys back to the game
 });
 
 /* ---------- Sound ---------- */
@@ -288,7 +339,7 @@ function prepare(canvas) {
 function block(ctx, x, y, size, colour, ghost) {
   const gap = size * 0.05;
   ctx.beginPath();
-  ctx.roundRect(x + gap, y + gap, size - gap * 2, size - gap * 2, size * 0.22);
+  ctx.roundRect(x + gap, y + gap, size - gap * 2, size - gap * 2, size * 0.06);
   if (ghost) {
     ctx.globalAlpha = 0.28;
     ctx.fillStyle = colour;
@@ -297,6 +348,40 @@ function block(ctx, x, y, size, colour, ghost) {
     return;
   }
   ctx.fillStyle = colour;
+  ctx.fill();
+  if (colour !== colours.grid) pattern(ctx, x, y, size);
+}
+
+// A simple darker shape on each block to match the theme.
+function pattern(ctx, x, y, size) {
+  const kind = THEMES[blockTheme].pattern;
+  if (!kind) return;
+  const px = (n) => x + n * size;
+  const py = (n) => y + n * size;
+  ctx.fillStyle = "rgba(0, 0, 0, 0.2)";
+  ctx.beginPath();
+  if (kind === "wave") {
+    ctx.moveTo(px(0.05), py(0.6));
+    ctx.bezierCurveTo(px(0.35), py(0.3), px(0.6), py(0.85), px(0.95), py(0.5));
+    ctx.lineTo(px(0.95), py(0.95));
+    ctx.lineTo(px(0.05), py(0.95));
+  } else if (kind === "peak") {
+    ctx.moveTo(px(0.05), py(0.95));
+    ctx.lineTo(px(0.38), py(0.32));
+    ctx.lineTo(px(0.58), py(0.68));
+    ctx.lineTo(px(0.7), py(0.52));
+    ctx.lineTo(px(0.95), py(0.95));
+  } else if (kind === "leaf") {
+    ctx.moveTo(px(0.24), py(0.76));
+    ctx.quadraticCurveTo(px(0.2), py(0.24), px(0.76), py(0.24));
+    ctx.quadraticCurveTo(px(0.8), py(0.8), px(0.24), py(0.76));
+  } else if (kind === "star") {
+    ctx.moveTo(px(0.5), py(0.18));
+    ctx.quadraticCurveTo(px(0.56), py(0.44), px(0.82), py(0.5));
+    ctx.quadraticCurveTo(px(0.56), py(0.56), px(0.5), py(0.82));
+    ctx.quadraticCurveTo(px(0.44), py(0.56), px(0.18), py(0.5));
+    ctx.quadraticCurveTo(px(0.44), py(0.44), px(0.5), py(0.18));
+  }
   ctx.fill();
 }
 
@@ -330,6 +415,34 @@ function draw() {
 }
 
 /* ---------- Controls ---------- */
+let holdTimer = 0;
+let heldKey = null;
+let lastRotate = 0;
+
+// Act once straight away, then repeat at a steady pace while held.
+function press(name) {
+  release();
+  if (name === "rotate") {
+    const now = performance.now();
+    if (now - lastRotate < ROTATE_GAP) return;
+    lastRotate = now;
+  }
+  act(name);
+  if (name === "rotate" || name === "drop") return;
+  const current = piece;
+  const repeat = () => {
+    // A held soft drop stops when the piece lands, so the next one isn't rushed.
+    if (state !== "playing" || (name === "down" && piece !== current)) return;
+    act(name);
+    holdTimer = setTimeout(repeat, HOLD_REPEAT);
+  };
+  holdTimer = setTimeout(repeat, HOLD_DELAY);
+}
+
+function release() {
+  clearTimeout(holdTimer);
+}
+
 const KEYS = {
   ArrowLeft: "left", KeyA: "left",
   ArrowRight: "right", KeyD: "right",
@@ -340,6 +453,7 @@ const KEYS = {
 
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target instanceof HTMLSelectElement) return;
   const onButton = e.target instanceof HTMLButtonElement;
   if (onButton && (e.code === "Space" || e.code === "Enter")) return;
   if (e.code === "KeyP" || e.code === "Escape") {
@@ -353,28 +467,25 @@ document.addEventListener("keydown", (e) => {
   const name = KEYS[e.code];
   if (!name) return;
   e.preventDefault(); // stop the page scrolling
-  if (e.repeat && (name === "rotate" || name === "drop")) return;
-  act(name);
+  if (e.repeat) return; // press() does its own, slower repeating
+  heldKey = e.code;
+  press(name);
 });
 
-// Touch buttons: move and soft drop repeat while held.
-let holdTimer = 0;
-const stopHold = () => clearTimeout(holdTimer);
+document.addEventListener("keyup", (e) => {
+  if (e.code === heldKey) release();
+});
+window.addEventListener("blur", release);
+
+// Touch buttons
 document.querySelectorAll("[data-act]").forEach((btn) => {
-  const name = btn.dataset.act;
   btn.addEventListener("pointerdown", (e) => {
     e.preventDefault();
-    stopHold();
-    act(name);
-    if (name === "rotate" || name === "drop") return;
-    const repeat = () => { act(name); holdTimer = setTimeout(repeat, 60); };
-    holdTimer = setTimeout(repeat, 220);
+    press(btn.dataset.act);
   });
-  btn.addEventListener("pointerup", stopHold);
-  btn.addEventListener("pointerleave", stopHold);
-  btn.addEventListener("pointercancel", stopHold);
+  for (const type of ["pointerup", "pointerleave", "pointercancel"]) btn.addEventListener(type, release);
   btn.addEventListener("contextmenu", (e) => e.preventDefault());
-  btn.addEventListener("click", (e) => { if (!e.detail) act(name); }); // keyboard use
+  btn.addEventListener("click", (e) => { if (!e.detail) act(btn.dataset.act); }); // keyboard use
 });
 
 $("mainBtn").addEventListener("click", mainAction);
