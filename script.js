@@ -307,7 +307,8 @@ function block(ctx, x, y, size, v, ghost) {
   const [colour, stamp] = THEMES[blockTheme].blocks[v - 1];
   const edge = Math.max(1, size * 0.07);
   if (ghost) {
-    ctx.strokeStyle = colour;
+    // Pale colours vanish on the white board, so light mode uses grey.
+    ctx.strokeStyle = document.documentElement.dataset.theme === "light" ? "#7b757e" : colour;
     ctx.lineWidth = edge;
     ctx.setLineDash([size * 0.18, size * 0.12]);
     ctx.strokeRect(x + edge, y + edge, size - edge * 2, size - edge * 2);
